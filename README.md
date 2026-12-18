@@ -1,6 +1,6 @@
 # Flutter Google Cast
 
-> **Fork changes:** vendored from upstream `flutter_chrome_cast` 2.0.0
+> **Fork changes:** based on upstream `flutter_chrome_cast` 2.0.0 (`v2.0.0`)
 > ([felnanuke2/flutter_google_cast](https://github.com/felnanuke2/flutter_google_cast)).
 > Product behavior changes are limited to forwarding the Dart
 > `androidReceiverCompatible` option to Android `LaunchOptions` and iOS
@@ -16,11 +16,11 @@
 > session model so applications can distinguish a native receiver marker from a
 > Web Receiver fallback. These are required for Cast Connect launch parity,
 > typed receiver status, reliable controller recovery, and fallback handling.
-> Workspace metadata and tests are integration-only changes. The proposed upstream
-> contribution is documented in the upstream pull request notes; no issue or PR
-> has been opened yet.
+> Each behavior change is kept as its own commit so it can be proposed upstream
+> separately. This fork exists only until the changes land in a published
+> release.
 >
-> **Workspace compatibility:** the SRGSSR Google Cast SPM wrapper is pinned to
+> **iOS compatibility:** the SRGSSR Google Cast SPM wrapper is pinned to
 > exactly 4.8.4. Upstream's `from: 4.8.4` currently resolves to 4.8.6, which
 > raises the receiver SDK minimum from iOS 15 to iOS 16; some apps still support iOS 15.1.
 > This packaging pin is separate from the product behavior change above.
@@ -51,9 +51,9 @@ The fork contains seven independent, reviewable behavior patches against 2.0.0:
    metadata before Flutter initializes, while preserving Dart configuration as
    the runtime override.
 
-They are drafted as independent upstream pull requests in
-the upstream pull request notes. The SPM 4.8.4 pin and workspace metadata are
-Integration changes, not part of any behavioral PR.
+Each is a separate commit so it can be proposed upstream as an independent pull
+request. The SPM 4.8.4 pin is a this fork packaging change (see upstream issue #90),
+not part of any behavioral change.
 
 [![Codecov](https://codecov.io/gh/felnanuke2/flutter_google_cast/branch/master/graph/badge.svg)](https://codecov.io/gh/felnanuke2/flutter_google_cast)
 [![CI](https://github.com/felnanuke2/flutter_google_cast/workflows/Flutter%20CI%20with%20Test%20Enforcement/badge.svg)](https://github.com/felnanuke2/flutter_google_cast/actions)

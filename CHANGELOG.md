@@ -32,10 +32,8 @@
   for Android restored-session/media-notification reliability, and PR 4 for
   session device-volume feedback, PR 5 for receiver namespaces, PR 6 for media
   capabilities, and PR 7 for cold-process Android options.
-- Adds workspace integration metadata and focused contract coverage beyond
-  those behavior changes. See the upstream pull request notes for the proposed
-  upstream contribution; it has not been submitted.
-- Pins the community Google Cast SPM wrapper to 4.8.4 so the workspace keeps its
+- Adds focused contract coverage for the behavior changes above.
+- Pins the community Google Cast SPM wrapper to 4.8.4 so consumers keep their
   iOS 15.1 deployment target; the upstream semver range resolves to 4.8.6, whose
   package manifest requires iOS 16.
 
