@@ -1,5 +1,8 @@
 /// Configuration options for Google Cast functionality.
 class GoogleCastOptions {
+  /// Whether launches should target a Cast Connect Android TV receiver.
+  final bool androidReceiverCompatible;
+
   /// Whether physical volume buttons will control device volume.
   final bool physicalVolumeButtonsWillControlDeviceVolume;
 
@@ -34,6 +37,7 @@ class GoogleCastOptions {
 
   /// Creates a new [GoogleCastOptions] instance.
   GoogleCastOptions({
+    this.androidReceiverCompatible = true,
     this.physicalVolumeButtonsWillControlDeviceVolume = true,
     this.disableDiscoveryAutostart = false,
     this.disableAnalyticsLogging = false,
@@ -46,6 +50,7 @@ class GoogleCastOptions {
   /// Converts this options object to a map representation.
   Map<String, dynamic> toMap() {
     return {
+      'androidReceiverCompatible': androidReceiverCompatible,
       'physicalVolumeButtonsWillControlDeviceVolume':
           physicalVolumeButtonsWillControlDeviceVolume,
       'disableDiscoveryAutostart': disableDiscoveryAutostart,

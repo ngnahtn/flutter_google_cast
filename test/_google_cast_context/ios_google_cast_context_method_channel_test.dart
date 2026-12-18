@@ -222,6 +222,7 @@ void main() {
         expect(
           methodCalls.first.arguments,
           equals({
+            'androidReceiverCompatible': true,
             'physicalVolumeButtonsWillControlDeviceVolume': false,
             'disableDiscoveryAutostart': true,
             'disableAnalyticsLogging': true,
@@ -259,6 +260,7 @@ void main() {
         expect(
           methodCalls.first.arguments,
           equals({
+            'androidReceiverCompatible': true,
             'physicalVolumeButtonsWillControlDeviceVolume': true,
             'disableDiscoveryAutostart': false,
             'disableAnalyticsLogging': false,

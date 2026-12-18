@@ -35,6 +35,7 @@ class IOSGoogleCastOptions extends GoogleCastOptions {
   /// ends the session when the app is killed/terminated. Defaults to false.
   IOSGoogleCastOptions(
     this._discoveryCriteria, {
+    super.androidReceiverCompatible,
     super.physicalVolumeButtonsWillControlDeviceVolume,
     super.suspendSessionsWhenBackgrounded,
     super.disableDiscoveryAutostart,

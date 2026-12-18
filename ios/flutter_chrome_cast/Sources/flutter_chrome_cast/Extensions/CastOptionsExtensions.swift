@@ -77,6 +77,9 @@ extension  GCKCastOptions{
         
         // Create Cast options with discovery criteria
         let option =  GCKCastOptions.init(discoveryCriteria: discoveryCriteria!)
+        let launchOptions = GCKLaunchOptions()
+        launchOptions.androidReceiverCompatible = map["androidReceiverCompatible"] as? Bool ?? true
+        option.launchOptions = launchOptions
         
         // Configure additional options if provided
         if let physicalVolumeButtonsWillControlDeviceVolume = map["physicalVolumeButtonsWillControlDeviceVolume"] as? Bool {

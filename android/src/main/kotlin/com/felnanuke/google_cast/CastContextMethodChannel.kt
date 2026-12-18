@@ -177,7 +177,10 @@ class CastContextMethodChannel : FlutterPlugin, MethodChannel.MethodCallHandler 
             GoogleCastLogger.configure(map["logLevel"] as? String)
             val optionsBuilder = CastOptions.Builder()
             optionsBuilder.setReceiverApplicationId(map["appId"] as String)
-            val launcherOptions = LaunchOptions.Builder().setAndroidReceiverCompatible(true).build()
+            val androidReceiverCompatible = map["androidReceiverCompatible"] as? Boolean ?: true
+            val launcherOptions = LaunchOptions.Builder()
+                .setAndroidReceiverCompatible(androidReceiverCompatible)
+                .build()
             optionsBuilder.setLaunchOptions(launcherOptions)
             optionsBuilder.setResumeSavedSession(true)
             optionsBuilder.setEnableReconnectionService(true)
