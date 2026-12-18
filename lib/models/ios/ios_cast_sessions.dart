@@ -18,6 +18,7 @@ class IOSGoogleCastSessions extends GoogleCastSession {
     required super.currentDeviceMuted,
     required super.currentDeviceVolume,
     required super.deviceStatusText,
+    super.supportedNamespaces,
   });
 
   /// Creates an [IOSGoogleCastSessions] instance from a [Map] (e.g., JSON).
@@ -35,6 +36,9 @@ class IOSGoogleCastSessions extends GoogleCastSession {
       currentDeviceMuted: json['currentDeviceMuted'],
       currentDeviceVolume: json['currentDeviceVolume'],
       deviceStatusText: json['deviceStatusText'] ?? '',
+      supportedNamespaces: List<String>.from(
+        json['supportedNamespaces'] ?? const <String>[],
+      ),
     );
   }
 }

@@ -21,6 +21,9 @@ abstract class GoogleCastSession {
   /// The device status text.
   final String deviceStatusText;
 
+  /// Protocol namespaces advertised by the running receiver application.
+  final List<String> supportedNamespaces;
+
   /// Creates a new [GoogleCastSession].
   GoogleCastSession({
     required this.device,
@@ -29,5 +32,6 @@ abstract class GoogleCastSession {
     required this.currentDeviceMuted,
     required this.currentDeviceVolume,
     required this.deviceStatusText,
+    this.supportedNamespaces = const [],
   });
 }

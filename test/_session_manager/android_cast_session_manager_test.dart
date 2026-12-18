@@ -245,6 +245,37 @@ void main() {
       },
     );
 
+    test('session stream exposes receiver application namespaces', () async {
+      final sessionFuture = manager.currentSessionStream.firstWhere(
+        (session) => session != null,
+      );
+
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            channel.name,
+            const StandardMethodCodec().encodeMethodCall(
+              const MethodCall('onSessionChanged', <String, dynamic>{
+                'sessionID': 'session-1',
+                'connectionState': 2,
+                'isMute': false,
+                'volume': 1.0,
+                'statusMessage': 'Ready To Cast',
+                'supportedNamespaces': <String>[
+                  'urn:x-cast:com.google.cast.media',
+                  'urn:x-cast:com.example.castconnect',
+                ],
+              }),
+            ),
+            (_) {},
+          );
+
+      final session = await sessionFuture;
+      expect(
+        session?.supportedNamespaces,
+        contains('urn:x-cast:com.example.castconnect'),
+      );
+    });
+
     test('dispose clears the cached session and drops late session events '
         'instead of surfacing stale data', () async {
       Future<void> emitSession(Object? arguments) =>

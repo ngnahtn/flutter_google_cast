@@ -20,6 +20,7 @@ class GoogleCastSessionAndroid extends GoogleCastSession {
     required super.currentDeviceMuted,
     required super.currentDeviceVolume,
     required super.deviceStatusText,
+    super.supportedNamespaces,
   });
 
   /// Creates a [GoogleCastSessionAndroid] from a map, typically received from platform channels.
@@ -36,6 +37,9 @@ class GoogleCastSessionAndroid extends GoogleCastSession {
       currentDeviceMuted: map['isMute'],
       currentDeviceVolume: map['volume'],
       deviceStatusText: map['statusMessage'] ?? '',
+      supportedNamespaces: List<String>.from(
+        map['supportedNamespaces'] ?? const <String>[],
+      ),
     );
   }
 }

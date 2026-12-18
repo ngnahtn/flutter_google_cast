@@ -21,6 +21,9 @@ import GoogleCast
          dict["currentDeviceMuted"] = self.currentDeviceMuted
          dict["currentDeviceVolume"] = self.currentDeviceVolume
          dict["deviceStatusText"] = self.deviceStatusText
+         if let castSession = self as? GCKCastSession {
+             dict["supportedNamespaces"] = castSession.applicationMetadata?.namespaces ?? []
+         }
         
          
          

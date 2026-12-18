@@ -9,8 +9,10 @@
 > republished through `currentSessionStream` on both platforms so sender volume
 > controls receive feedback without a reconnect. Android additionally configures
 > Cast media notifications and publishes a session/status restored before the
-> Flutter listener attaches. These are required for Cast Connect launch parity,
-> typed receiver status, and reliable controller recovery respectively.
+> Flutter listener attaches. Receiver application namespaces are exposed on the
+> session model so applications can distinguish a native receiver marker from a
+> Web Receiver fallback. These are required for Cast Connect launch parity,
+> typed receiver status, reliable controller recovery, and fallback handling.
 > Workspace metadata and tests are integration-only changes. The proposed upstream
 > contribution is documented in the upstream pull request notes; no issue or PR
 > has been opened yet.
@@ -22,7 +24,7 @@
 
 ### Fork delta
 
-The fork contains four independent, reviewable behavior patches against 2.0.0:
+The fork contains five independent, reviewable behavior patches against 2.0.0:
 
 1. **Cast Connect launch compatibility:** expose
    `GoogleCastOptions.androidReceiverCompatible` and forward it to Android and
@@ -36,10 +38,12 @@ The fork contains four independent, reviewable behavior patches against 2.0.0:
    status when `CastContext` restored them before listener registration.
 4. **Device-volume feedback:** publish Cast session updates when Android/iOS
    reports a device-volume change, bypassing connection-state-only deduplication.
+5. **Receiver namespaces:** expose `ApplicationMetadata` supported namespaces
+   on Android and iOS session models.
 
-They are drafted as four upstream pull requests in
+They are drafted as five upstream pull requests in
 the upstream pull request notes. The SPM 4.8.4 pin and workspace metadata are
-Integration changes, not part of either behavioral PR.
+Integration changes, not part of any behavioral PR.
 
 [![Codecov](https://codecov.io/gh/felnanuke2/flutter_google_cast/branch/master/graph/badge.svg)](https://codecov.io/gh/felnanuke2/flutter_google_cast)
 [![CI](https://github.com/felnanuke2/flutter_google_cast/workflows/Flutter%20CI%20with%20Test%20Enforcement/badge.svg)](https://github.com/felnanuke2/flutter_google_cast/actions)

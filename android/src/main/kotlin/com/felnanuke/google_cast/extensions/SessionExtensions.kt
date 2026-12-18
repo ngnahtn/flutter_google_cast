@@ -12,6 +12,8 @@ fun CastSession.toMap(): Map<String, Any?> {
     map["isMute"] = this.isMute
     map["statusMessage"] = this.applicationStatus
     map["volume"] = this.volume
+    map["supportedNamespaces"] =
+        runCatching { this.applicationMetadata?.supportedNamespaces.orEmpty() }.getOrDefault(emptyList())
     return map
 }
 
