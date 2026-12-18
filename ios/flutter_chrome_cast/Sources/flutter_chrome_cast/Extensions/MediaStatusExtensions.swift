@@ -26,6 +26,7 @@ extension GCKMediaStatus {
         dict["currentItemId"] = self.currentItemID
         dict["volume"] = self.volume
         dict["isMuted"] = self.isMuted
+        dict["supportedMediaCommands"] = self.supportedMediaCommands
         if let customData = self.customData {
             dict["customData"] = customData
         }

@@ -22,6 +22,7 @@ class GoogleCastIOSMediaStatus extends GoggleCastMediaStatus {
     super.liveSeekableRange,
     super.mediaInformation,
     super.customData,
+    super.supportedMediaCommands,
     // super.queueData,
   });
 
@@ -44,6 +45,7 @@ class GoogleCastIOSMediaStatus extends GoggleCastMediaStatus {
       customData: map['customData'] is Map
           ? Map<String, dynamic>.from(map['customData'])
           : null,
+      supportedMediaCommands: map['supportedMediaCommands']?.toInt() ?? 0,
 
       volume: map['volume'] ?? 0,
       isMuted: map['isMuted'] ?? true,

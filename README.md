@@ -40,8 +40,11 @@ The fork contains five independent, reviewable behavior patches against 2.0.0:
    reports a device-volume change, bypassing connection-state-only deduplication.
 5. **Receiver namespaces:** expose `ApplicationMetadata` supported namespaces
    on Android and iOS session models.
+6. **Receiver media capabilities:** expose the standard
+   `MediaStatus.supportedMediaCommands` bitmask on Android and iOS status
+   models.
 
-They are drafted as five upstream pull requests in
+They are drafted as independent upstream pull requests in
 the upstream pull request notes. The SPM 4.8.4 pin and workspace metadata are
 Integration changes, not part of any behavioral PR.
 

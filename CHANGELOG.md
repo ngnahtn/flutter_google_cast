@@ -11,6 +11,8 @@
   Android and iOS, even when the connection state does not change.
 - Exposes receiver application supported namespaces through the existing
   Android and iOS Cast session models.
+- Exposes the standard receiver `MediaStatus.supportedMediaCommands` bitmask on
+  Android and iOS so application controllers honor receiver capabilities.
 - Keeps the behavior changes as separate upstream candidates: PR 1 for Cast
   Connect launch compatibility, PR 2 for media-status custom data, and PR 3
   for Android restored-session/media-notification reliability, and PR 4 for

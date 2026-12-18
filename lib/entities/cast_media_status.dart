@@ -26,6 +26,9 @@ class GoggleCastMediaStatus {
   /// Receiver-defined data attached to the top-level media status.
   final Map<String, dynamic>? customData;
 
+  /// Bitmask of receiver-supported commands from the standard Cast status.
+  final int supportedMediaCommands;
+
   /// The current position of the media player since the beginning of the content, in seconds.
   /// For live streams, this is the time from the beginning of the event.
   final num volume;
@@ -70,6 +73,7 @@ class GoggleCastMediaStatus {
     required this.playbackRate,
     this.mediaInformation,
     this.customData,
+    this.supportedMediaCommands = 0,
     required this.volume,
     required this.isMuted,
     required this.repeatMode,

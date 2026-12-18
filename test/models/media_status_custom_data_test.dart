@@ -15,9 +15,11 @@ void main() {
       'repeatMode': 'OFF',
       'activeTrackIds': '[]',
       'customData': customData,
+      'supportedMediaCommands': 15,
     });
 
     expect(status.customData, customData);
+    expect(status.supportedMediaCommands, 15);
   });
 
   test('iOS media status maps top-level customData', () {
@@ -29,8 +31,10 @@ void main() {
       'isMuted': false,
       'repeatMode': GoogleCastMediaRepeatMode.off.index,
       'customData': customData,
+      'supportedMediaCommands': 12,
     });
 
     expect(status.customData, customData);
+    expect(status.supportedMediaCommands, 12);
   });
 }
