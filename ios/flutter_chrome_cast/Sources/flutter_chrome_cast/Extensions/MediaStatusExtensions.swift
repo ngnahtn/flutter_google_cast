@@ -9,6 +9,34 @@ import Foundation
 import GoogleCast
 
 extension GCKMediaStatus {
+    private var supportedMediaCommandsMask: Int {
+        let commands = [
+            kGCKMediaCommandPause,
+            kGCKMediaCommandSeek,
+            kGCKMediaCommandSetVolume,
+            kGCKMediaCommandToggleMute,
+            kGCKMediaCommandSkipForward,
+            kGCKMediaCommandSkipBackward,
+            kGCKMediaCommandQueueNext,
+            kGCKMediaCommandQueuePrevious,
+            kGCKMediaCommandQueueShuffle,
+            kGCKMediaCommandSkipAd,
+            kGCKMediaCommandQueueRepeatAll,
+            kGCKMediaCommandQueueRepeatOne,
+            kGCKMediaCommandQueueRepeat,
+            kGCKMediaCommandEditTracks,
+            kGCKMediaCommandSetPlaybackRate,
+            kGCKMediaCommandLike,
+            kGCKMediaCommandDislike,
+            kGCKMediaCommandFollow,
+            kGCKMediaCommandUnfollow,
+            kGCKMediaCommandStreamTransfer,
+        ]
+
+        return commands.reduce(0) { mask, command in
+            isMediaCommandSupported(command) ? mask | command : mask
+        }
+    }
     
     func toMap() -> Dictionary<String, Any> {
     
@@ -26,7 +54,7 @@ extension GCKMediaStatus {
         dict["currentItemId"] = self.currentItemID
         dict["volume"] = self.volume
         dict["isMuted"] = self.isMuted
-        dict["supportedMediaCommands"] = self.supportedMediaCommands
+        dict["supportedMediaCommands"] = self.supportedMediaCommandsMask
         if let customData = self.customData {
             dict["customData"] = customData
         }

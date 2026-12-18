@@ -13,6 +13,8 @@
   Android and iOS Cast session models.
 - Exposes the standard receiver `MediaStatus.supportedMediaCommands` bitmask on
   Android and iOS so application controllers honor receiver capabilities.
+- Reconstructs that iOS bitmask through `isMediaCommandSupported`, keeping the
+  fork compatible with the pinned Google Cast iOS SDK 4.8.4.
 - Lets Android `GoogleCastOptionsProvider` construct complete Cast options from
   manifest receiver-ID metadata before Flutter starts, so
   `ReconnectionService` can restore a saved session after process death.
