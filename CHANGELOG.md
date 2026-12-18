@@ -1,3 +1,19 @@
+## Fork changes (unreleased)
+
+- Based on upstream `flutter_chrome_cast` 2.0.0 under its BSD-3-Clause license.
+- Adds `GoogleCastOptions.androidReceiverCompatible` (default `true`) and forwards
+  it to Android and iOS launch options for Cast Connect parity.
+- Exposes top-level receiver `MediaStatus.customData` in Android and iOS media
+  status models; this is distinct from LOAD/`MediaInformation.customData`.
+- Keeps the two behavior changes as separate upstream candidates: PR 1 for
+  Cast Connect launch compatibility and PR 2 for media-status custom data.
+- Adds workspace integration metadata and focused contract coverage beyond
+  those behavior changes. See the upstream pull request notes for the proposed
+  upstream contribution; it has not been submitted.
+- Pins the community Google Cast SPM wrapper to 4.8.4 so the workspace keeps its
+  iOS 15.1 deployment target; the upstream semver range resolves to 4.8.6, whose
+  package manifest requires iOS 16.
+
 ## 2.0.0 - Built-in Kotlin Migration
 ### ⚠️ Breaking Changes
 - Updates the minimum supported SDK version to Flutter 3.44/Dart 3.12.

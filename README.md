@@ -1,5 +1,37 @@
 # Flutter Google Cast
 
+> **Fork changes:** vendored from upstream `flutter_chrome_cast` 2.0.0
+> ([felnanuke2/flutter_google_cast](https://github.com/felnanuke2/flutter_google_cast)).
+> Product behavior changes are limited to forwarding the Dart
+> `androidReceiverCompatible` option to Android `LaunchOptions` and iOS
+> `GCKLaunchOptions`, plus exposing receiver-defined top-level
+> `MediaStatus.customData` on both platforms. These are required for Cast Connect
+> launch parity and typed receiver status respectively.
+> Workspace metadata and tests are integration-only changes. The proposed upstream
+> contribution is documented in the upstream pull request notes; no issue or PR
+> has been opened yet.
+>
+> **Workspace compatibility:** the SRGSSR Google Cast SPM wrapper is pinned to
+> exactly 4.8.4. Upstream's `from: 4.8.4` currently resolves to 4.8.6, which
+> raises the receiver SDK minimum from iOS 15 to iOS 16; some apps still support iOS 15.1.
+> This packaging pin is separate from the product behavior change above.
+
+### Fork delta
+
+The fork contains two independent, reviewable behavior patches against 2.0.0:
+
+1. **Cast Connect launch compatibility:** expose
+   `GoogleCastOptions.androidReceiverCompatible` and forward it to Android and
+   iOS launch options.
+2. **Receiver status custom data:** expose top-level
+   `GoggleCastMediaStatus.customData` on Android and iOS. This is status sent by
+   the receiver and is intentionally separate from LOAD or
+   `MediaInformation.customData`.
+
+They are drafted as two upstream pull requests in
+the upstream pull request notes. The SPM 4.8.4 pin and workspace metadata are
+Integration changes, not part of either behavioral PR.
+
 [![Codecov](https://codecov.io/gh/felnanuke2/flutter_google_cast/branch/master/graph/badge.svg)](https://codecov.io/gh/felnanuke2/flutter_google_cast)
 [![CI](https://github.com/felnanuke2/flutter_google_cast/workflows/Flutter%20CI%20with%20Test%20Enforcement/badge.svg)](https://github.com/felnanuke2/flutter_google_cast/actions)
 
