@@ -9,7 +9,10 @@
 > republished through `currentSessionStream` on both platforms so sender volume
 > controls receive feedback without a reconnect. Android additionally configures
 > Cast media notifications and publishes a session/status restored before the
-> Flutter listener attaches. Receiver application namespaces are exposed on the
+> Flutter listener attaches. On Android it can also build those same Cast
+> options from manifest metadata before Dart starts, allowing the SDK's
+> ReconnectionService to resume a saved session after process death. Receiver
+> application namespaces are exposed on the
 > session model so applications can distinguish a native receiver marker from a
 > Web Receiver fallback. These are required for Cast Connect launch parity,
 > typed receiver status, reliable controller recovery, and fallback handling.
@@ -24,7 +27,7 @@
 
 ### Fork delta
 
-The fork contains five independent, reviewable behavior patches against 2.0.0:
+The fork contains seven independent, reviewable behavior patches against 2.0.0:
 
 1. **Cast Connect launch compatibility:** expose
    `GoogleCastOptions.androidReceiverCompatible` and forward it to Android and
@@ -43,6 +46,10 @@ The fork contains five independent, reviewable behavior patches against 2.0.0:
 6. **Receiver media capabilities:** expose the standard
    `MediaStatus.supportedMediaCommands` bitmask on Android and iOS status
    models.
+7. **Cold-process Android reconnect:** let `GoogleCastOptionsProvider` build
+   the complete receiver/reconnect/media-notification options from manifest
+   metadata before Flutter initializes, while preserving Dart configuration as
+   the runtime override.
 
 They are drafted as independent upstream pull requests in
 the upstream pull request notes. The SPM 4.8.4 pin and workspace metadata are

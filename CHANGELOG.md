@@ -13,10 +13,14 @@
   Android and iOS Cast session models.
 - Exposes the standard receiver `MediaStatus.supportedMediaCommands` bitmask on
   Android and iOS so application controllers honor receiver capabilities.
+- Lets Android `GoogleCastOptionsProvider` construct complete Cast options from
+  manifest receiver-ID metadata before Flutter starts, so
+  `ReconnectionService` can restore a saved session after process death.
 - Keeps the behavior changes as separate upstream candidates: PR 1 for Cast
   Connect launch compatibility, PR 2 for media-status custom data, and PR 3
   for Android restored-session/media-notification reliability, and PR 4 for
-  session device-volume feedback, and PR 5 for receiver namespaces.
+  session device-volume feedback, PR 5 for receiver namespaces, PR 6 for media
+  capabilities, and PR 7 for cold-process Android options.
 - Adds workspace integration metadata and focused contract coverage beyond
   those behavior changes. See the upstream pull request notes for the proposed
   upstream contribution; it has not been submitted.

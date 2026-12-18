@@ -7,15 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.gms.cast.framework.CastContext
-import com.google.android.gms.cast.framework.CastOptions
-import com.google.android.gms.cast.framework.media.CastMediaOptions
-import com.google.android.gms.cast.framework.media.NotificationOptions
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
-import com.google.android.gms.cast.LaunchOptions
 import java.util.concurrent.Executors
 
 /**
@@ -177,20 +173,11 @@ class CastContextMethodChannel : FlutterPlugin, MethodChannel.MethodCallHandler 
         try {
             val map = arguments as HashMap<*, *>
             GoogleCastLogger.configure(map["logLevel"] as? String)
-            val optionsBuilder = CastOptions.Builder()
-            optionsBuilder.setReceiverApplicationId(map["appId"] as String)
             val androidReceiverCompatible = map["androidReceiverCompatible"] as? Boolean ?: true
-            val launcherOptions = LaunchOptions.Builder()
-                .setAndroidReceiverCompatible(androidReceiverCompatible)
-                .build()
-            optionsBuilder.setLaunchOptions(launcherOptions)
-            optionsBuilder.setResumeSavedSession(true)
-            optionsBuilder.setEnableReconnectionService(true)
-            val mediaOptions = CastMediaOptions.Builder()
-                .setNotificationOptions(NotificationOptions.Builder().build())
-                .build()
-            optionsBuilder.setCastMediaOptions(mediaOptions)
-            GoogleCastOptionsProvider.options = optionsBuilder.build()
+            GoogleCastOptionsProvider.options = GoogleCastOptionsProvider.buildOptions(
+                receiverApplicationId = map["appId"] as String,
+                androidReceiverCompatible = androidReceiverCompatible,
+            )
             
             // Store the stopCastingOnAppTerminated option
             val stopCastingOnAppTerminated = map["stopCastingOnAppTerminated"] as? Boolean ?: false
