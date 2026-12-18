@@ -8,6 +8,8 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastOptions
+import com.google.android.gms.cast.framework.media.CastMediaOptions
+import com.google.android.gms.cast.framework.media.NotificationOptions
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -184,6 +186,10 @@ class CastContextMethodChannel : FlutterPlugin, MethodChannel.MethodCallHandler 
             optionsBuilder.setLaunchOptions(launcherOptions)
             optionsBuilder.setResumeSavedSession(true)
             optionsBuilder.setEnableReconnectionService(true)
+            val mediaOptions = CastMediaOptions.Builder()
+                .setNotificationOptions(NotificationOptions.Builder().build())
+                .build()
+            optionsBuilder.setCastMediaOptions(mediaOptions)
             GoogleCastOptionsProvider.options = optionsBuilder.build()
             
             // Store the stopCastingOnAppTerminated option
@@ -194,6 +200,10 @@ class CastContextMethodChannel : FlutterPlugin, MethodChannel.MethodCallHandler 
             }
             
             CastContext.getSharedInstance(appContext).sessionManager.addSessionManagerListener(sessionManagerMethodChannel)
+            // CastContext can restore a saved session before this listener is
+            // registered. Publish that session and its current media status so
+            // a relaunched Flutter process can rebuild the controller state.
+            sessionManagerMethodChannel.syncCurrentSession()
             result.success(true)
         } catch (e: Exception) {
             GoogleCastLogger.error(TAG, throwable = e) {

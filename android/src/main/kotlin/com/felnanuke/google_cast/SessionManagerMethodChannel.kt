@@ -322,6 +322,18 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
         onSessionChanged()
     }
 
+    /**
+     * Synchronizes a session restored before the Flutter listener was attached.
+     */
+    fun syncCurrentSession() {
+        val session = sessionManager?.currentCastSession
+        if (session?.isConnected == true) {
+            remoteMediaClientMethodChannel.startListen()
+            registerRequestedMessageChannels()
+        }
+        onSessionChanged()
+    }
+
 
     private fun onSessionChanged() {
         val session = sessionManager?.currentCastSession

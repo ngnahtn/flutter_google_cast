@@ -5,8 +5,11 @@
   it to Android and iOS launch options for Cast Connect parity.
 - Exposes top-level receiver `MediaStatus.customData` in Android and iOS media
   status models; this is distinct from LOAD/`MediaInformation.customData`.
-- Keeps the two behavior changes as separate upstream candidates: PR 1 for
-  Cast Connect launch compatibility and PR 2 for media-status custom data.
+- Configures Android Cast media notifications and synchronizes an already
+  restored session/status when a new Flutter engine attaches.
+- Keeps the behavior changes as separate upstream candidates: PR 1 for Cast
+  Connect launch compatibility, PR 2 for media-status custom data, and PR 3
+  for Android restored-session/media-notification reliability.
 - Adds workspace integration metadata and focused contract coverage beyond
   those behavior changes. See the upstream pull request notes for the proposed
   upstream contribution; it has not been submitted.

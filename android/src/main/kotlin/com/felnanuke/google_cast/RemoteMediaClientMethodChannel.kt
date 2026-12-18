@@ -436,8 +436,14 @@ class RemoteMediaClientMethodChannel : FlutterPlugin, MethodChannel.MethodCallHa
     }
 
     fun startListen() {
+        // Session restoration and its listener callback can race. Make this
+        // idempotent so progress/status callbacks are never registered twice.
+        endListen()
         currentRemoteMediaClient?.registerCallback(this)
         currentRemoteMediaClient?.addProgressListener(this, 500)
+        // The restored client may already have status and therefore emit no
+        // fresh callback after registration. Seed Dart with the current value.
+        onStatusUpdated()
     }
 
     fun endListen() {
