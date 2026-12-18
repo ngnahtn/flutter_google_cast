@@ -5,7 +5,9 @@
 > Product behavior changes are limited to forwarding the Dart
 > `androidReceiverCompatible` option to Android `LaunchOptions` and iOS
 > `GCKLaunchOptions`, plus exposing receiver-defined top-level
-> `MediaStatus.customData` on both platforms. Android additionally configures
+> `MediaStatus.customData` on both platforms. Device-volume changes are also
+> republished through `currentSessionStream` on both platforms so sender volume
+> controls receive feedback without a reconnect. Android additionally configures
 > Cast media notifications and publishes a session/status restored before the
 > Flutter listener attaches. These are required for Cast Connect launch parity,
 > typed receiver status, and reliable controller recovery respectively.
@@ -20,7 +22,7 @@
 
 ### Fork delta
 
-The fork contains three independent, reviewable behavior patches against 2.0.0:
+The fork contains four independent, reviewable behavior patches against 2.0.0:
 
 1. **Cast Connect launch compatibility:** expose
    `GoogleCastOptions.androidReceiverCompatible` and forward it to Android and
@@ -32,8 +34,10 @@ The fork contains three independent, reviewable behavior patches against 2.0.0:
 3. **Android controller reliability:** configure `CastMediaOptions` with default
    Cast notification options, then seed Dart with the current session and media
    status when `CastContext` restored them before listener registration.
+4. **Device-volume feedback:** publish Cast session updates when Android/iOS
+   reports a device-volume change, bypassing connection-state-only deduplication.
 
-They are drafted as three upstream pull requests in
+They are drafted as four upstream pull requests in
 the upstream pull request notes. The SPM 4.8.4 pin and workspace metadata are
 Integration changes, not part of either behavioral PR.
 

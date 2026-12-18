@@ -215,6 +215,43 @@ void main() {
           );
     });
 
+    test(
+      'session stream emits updated device volume without reconnect',
+      () async {
+        Future<void> emitVolume(double volume) =>
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+                .handlePlatformMessage(
+                  channel.name,
+                  const StandardMethodCodec().encodeMethodCall(
+                    MethodCall('onCurrentSessionChanged', <String, dynamic>{
+                      'sessionID': 'session-1',
+                      'connectionState': 2,
+                      'currentDeviceMuted': false,
+                      'currentDeviceVolume': volume,
+                      'deviceStatusText': 'Ready',
+                      'device': <String, dynamic>{
+                        'deviceID': 'device-1',
+                        'isOnLocalNetwork': true,
+                        'category': 'com.google.cast.CastDevice',
+                        'uniqueID': 'com.google.cast.CastDevice:device-1',
+                      },
+                    }),
+                  ),
+                  (_) {},
+                );
+        final volumes = <double>[];
+        final subscription = manager.currentSessionStream.listen((session) {
+          if (session != null) volumes.add(session.currentDeviceVolume);
+        });
+
+        await emitVolume(0.2);
+        await emitVolume(0.7);
+
+        expect(volumes, <double>[0.2, 0.7]);
+        await subscription.cancel();
+      },
+    );
+
     test('dispose clears the cached session and drops late session events '
         'instead of surfacing stale data', () async {
       Future<void> emitSession(Object? arguments) =>

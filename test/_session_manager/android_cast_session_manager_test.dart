@@ -214,6 +214,37 @@ void main() {
           );
     });
 
+    test(
+      'session stream emits updated device volume without reconnect',
+      () async {
+        Future<void> emitVolume(double volume) =>
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+                .handlePlatformMessage(
+                  channel.name,
+                  const StandardMethodCodec().encodeMethodCall(
+                    MethodCall('onSessionChanged', <String, dynamic>{
+                      'sessionID': 'session-1',
+                      'connectionState': 2,
+                      'isMute': false,
+                      'volume': volume,
+                      'statusMessage': 'Ready To Cast',
+                    }),
+                  ),
+                  (_) {},
+                );
+        final volumes = <double>[];
+        final subscription = manager.currentSessionStream.listen((session) {
+          if (session != null) volumes.add(session.currentDeviceVolume);
+        });
+
+        await emitVolume(0.2);
+        await emitVolume(0.7);
+
+        expect(volumes, <double>[0.2, 0.7]);
+        await subscription.cancel();
+      },
+    );
+
     test('dispose clears the cached session and drops late session events '
         'instead of surfacing stale data', () async {
       Future<void> emitSession(Object? arguments) =>

@@ -7,9 +7,12 @@
   status models; this is distinct from LOAD/`MediaInformation.customData`.
 - Configures Android Cast media notifications and synchronizes an already
   restored session/status when a new Flutter engine attaches.
+- Publishes device-volume updates through the existing session stream on
+  Android and iOS, even when the connection state does not change.
 - Keeps the behavior changes as separate upstream candidates: PR 1 for Cast
   Connect launch compatibility, PR 2 for media-status custom data, and PR 3
-  for Android restored-session/media-notification reliability.
+  for Android restored-session/media-notification reliability, and PR 4 for
+  session device-volume feedback.
 - Adds workspace integration metadata and focused contract coverage beyond
   those behavior changes. See the upstream pull request notes for the proposed
   upstream contribution; it has not been submitted.

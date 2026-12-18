@@ -552,8 +552,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - volume: The new volume level (0.0 to 1.0)
     ///   - muted: Whether the device is muted
     public func sessionManager(_ sessionManager: GCKSessionManager, session: GCKSession, didReceiveDeviceVolume volume: Float, muted: Bool) {
-        // Data-only: volume changed, connection state didn't — skip
-        // to avoid dedup oscillation between GCKSession/GCKCastSession states
+        emitSessionDataChanged(session)
     }
     
     /// Called when Cast device volume changes
@@ -567,8 +566,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - volume: The new volume level (0.0 to 1.0)
     ///   - muted: Whether the device is muted
     public func sessionManager(_ sessionManager: GCKSessionManager, castSession session: GCKCastSession, didReceiveDeviceVolume volume: Float, muted: Bool) {
-        // Data-only: volume changed, connection state didn't — skip
-        // to avoid dedup oscillation between GCKSession/GCKCastSession states
+        emitSessionDataChanged(session)
     }
     
     /// Called when device status changes
@@ -683,6 +681,12 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
         _lastEmittedConnectionState = currentState
         
         channel?.invokeMethod("onCurrentSessionChanged", arguments: session?.toDict())
+    }
+
+    /// Volume is session data, not a connection-state transition. It must bypass
+    /// the lifecycle deduplication so sender controls receive device feedback.
+    private func emitSessionDataChanged(_ session: GCKSession) {
+        channel?.invokeMethod("onCurrentSessionChanged", arguments: session.toDict())
     }
     
 }

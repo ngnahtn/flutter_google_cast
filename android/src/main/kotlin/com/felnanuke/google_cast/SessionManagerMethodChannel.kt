@@ -76,6 +76,13 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
      */
     private val remoteMediaClientMethodChannel = RemoteMediaClientMethodChannel()
 
+    private var volumeObservedSession: CastSession? = null
+    private val castVolumeListener = object : Cast.Listener() {
+        override fun onVolumeChanged() {
+            onSessionChanged()
+        }
+    }
+
     /** Namespaces requested by Flutter. They survive Cast session changes. */
     private val requestedMessageNamespaces = mutableSetOf<String>()
 
@@ -136,6 +143,7 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
      * @param binding Flutter plugin binding being detached
      */
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        stopObservingVolume()
         sessionManager?.currentCastSession?.let { session ->
             requestedMessageNamespaces.forEach { namespace ->
                 try {
@@ -282,6 +290,7 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
 
     //SessionManagerLister
     override fun onSessionEnded(session: Session, p1: Int) {
+        stopObservingVolume(session)
         onSessionChanged()
     }
 
@@ -295,6 +304,7 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
     }
 
     override fun onSessionResumed(p0: Session, p1: Boolean) {
+        observeVolume(p0)
         remoteMediaClientMethodChannel.startListen()
         registerRequestedMessageChannels()
         onSessionChanged()
@@ -309,6 +319,7 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
     }
 
     override fun onSessionStarted(session: Session, p1: String) {
+        observeVolume(session)
         remoteMediaClientMethodChannel.startListen()
         registerRequestedMessageChannels()
         onSessionChanged()
@@ -328,6 +339,7 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
     fun syncCurrentSession() {
         val session = sessionManager?.currentCastSession
         if (session?.isConnected == true) {
+            observeVolume(session)
             remoteMediaClientMethodChannel.startListen()
             registerRequestedMessageChannels()
         }
@@ -339,6 +351,21 @@ class SessionManagerMethodChannel(discoveryManager: DiscoveryManagerMethodChanne
         val session = sessionManager?.currentCastSession
         val map = session?.toMap()
         channel.invokeMethod("onSessionChanged", map)
+    }
+
+    private fun observeVolume(session: Session) {
+        val castSession = session as? CastSession ?: return
+        if (volumeObservedSession === castSession) return
+        stopObservingVolume()
+        castSession.addCastListener(castVolumeListener)
+        volumeObservedSession = castSession
+    }
+
+    private fun stopObservingVolume(session: Session? = null) {
+        val observed = volumeObservedSession ?: return
+        if (session != null && observed !== session) return
+        observed.removeCastListener(castVolumeListener)
+        volumeObservedSession = null
     }
 
 
