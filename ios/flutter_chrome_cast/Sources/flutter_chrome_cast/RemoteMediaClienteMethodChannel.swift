@@ -9,6 +9,68 @@ import Flutter
 import Foundation
 import GoogleCast
 
+/// Bridges the asynchronous result of a Cast LOAD request back to Flutter.
+/// `GCKRemoteMediaClient.loadMedia` only queues a request; the receiver can
+/// still reject or abort it afterwards, so the MethodChannel result must not
+/// be completed synchronously.
+private final class FlutterLoadRequestDelegate: NSObject, GCKRequestDelegate {
+    private var flutterResult: FlutterResult?
+    private let onFinish: (FlutterLoadRequestDelegate) -> Void
+
+    init(
+        result: @escaping FlutterResult,
+        onFinish: @escaping (FlutterLoadRequestDelegate) -> Void
+    ) {
+        self.flutterResult = result
+        self.onFinish = onFinish
+    }
+
+    func requestDidComplete(_ request: GCKRequest) {
+        finish(request.toMap())
+    }
+
+    func request(_ request: GCKRequest, didFailWithError error: GCKError) {
+        FlutterGoogleCastLogger.error(
+            "[GoogleCast] LOAD request failed: code=\(error.code) " +
+                "message=\(error.localizedDescription)"
+        )
+        finish(FlutterError(
+            code: "LOAD_REQUEST_FAILED",
+            message: error.localizedDescription,
+            details: ["nativeCode": error.code]
+        ))
+    }
+
+    func request(
+        _ request: GCKRequest,
+        didAbortWith abortReason: GCKRequestAbortReason
+    ) {
+        FlutterGoogleCastLogger.error(
+            "[GoogleCast] LOAD request aborted: \(String(describing: abortReason))"
+        )
+        finish(FlutterError(
+            code: "LOAD_REQUEST_ABORTED",
+            message: "The Cast LOAD request was aborted.",
+            details: ["reason": String(describing: abortReason)]
+        ))
+    }
+
+    func cancelBecauseSessionEnded() {
+        finish(FlutterError(
+            code: "LOAD_SESSION_ENDED",
+            message: "The Cast session ended before LOAD completed.",
+            details: nil
+        ))
+    }
+
+    private func finish(_ value: Any?) {
+        guard let flutterResult else { return }
+        self.flutterResult = nil
+        flutterResult(value)
+        onFinish(self)
+    }
+}
+
 /// Flutter method channel for Google Cast remote media client operations
 /// 
 /// This class manages all media-related operations for Google Cast sessions,
@@ -55,8 +117,11 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
     
     /// Reference to the current Cast session's remote media client
     /// - Returns: The media client for the current session, or nil if no session
+    private weak var activeRemoteMediaClient: GCKRemoteMediaClient?
+
     private var currentRemoteMediaCliente: GCKRemoteMediaClient? {
-        GCKCastContext.sharedInstance().sessionManager.currentSession?.remoteMediaClient
+        activeRemoteMediaClient ??
+            GCKCastContext.sharedInstance().sessionManager.currentSession?.remoteMediaClient
     }
     
     /// Timer for tracking media position updates
@@ -81,6 +146,9 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
     /// substitute it into the media status map whenever the receiver reports
     /// an empty `contentID`.
     private var lastLoadedContentID: String?
+
+    /// GCKRequest.delegate is weak; retain each delegate until its LOAD settles.
+    private var pendingLoadRequestDelegates: [FlutterLoadRequestDelegate] = []
 
     /// Computed property returning queue items in proper order
     /// - Returns: Array of queue items sorted according to queueOrder
@@ -235,7 +303,10 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         result(request?.toMap())
     }
     
-    private  func loadMedia(_ arguments : Dictionary<String,Any>, result : FlutterResult )  {
+    private func loadMedia(
+        _ arguments: Dictionary<String, Any>,
+        result: @escaping FlutterResult
+    ) {
         let sensitiveKeys: Set<String> = ["customData", "credentials"]
         let safeArgs = arguments.filter { !sensitiveKeys.contains($0.key) }
         FlutterGoogleCastLogger.verbose(
@@ -268,11 +339,15 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         if let autoPlay = arguments["autoPlay"] as? Bool {
             requestDataBuilder.autoplay = NSNumber(value: autoPlay)
         }
-        if let playPosition = arguments["playPosition"] as? TimeInterval {
-            requestDataBuilder.startTime = playPosition
+        // StandardMessageCodec decodes Dart integers/doubles as NSNumber.
+        // Casting an integer directly to TimeInterval (Double), or a Double
+        // directly to Float, returns nil in Swift and silently drops the
+        // fields from the LOAD request.
+        if let playPosition = arguments["playPosition"] as? NSNumber {
+            requestDataBuilder.startTime = playPosition.doubleValue
         }
-        if let playbackRate = arguments["playbackRate"] as? Float {
-            requestDataBuilder.playbackRate = playbackRate
+        if let playbackRate = arguments["playbackRate"] as? NSNumber {
+            requestDataBuilder.playbackRate = playbackRate.floatValue
         }
         if let activeTrackIds = arguments["activeTrackIds"] as? [NSNumber] {
             requestDataBuilder.activeTrackIDs = activeTrackIds
@@ -288,9 +363,26 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         }
         let requestData = requestDataBuilder.build()
 
-        let request = currentRemoteMediaCliente?.loadMedia(with: requestData)
+        guard let remoteMediaClient = currentRemoteMediaCliente else {
+            result(FlutterError(
+                code: "NO_ACTIVE_MEDIA_CLIENT",
+                message: "The Cast session is connected without an active media client.",
+                details: nil
+            ))
+            return
+        }
 
-        result(request?.toMap())
+        let request = remoteMediaClient.loadMedia(with: requestData)
+        let requestDelegate = FlutterLoadRequestDelegate(
+            result: result,
+            onFinish: { [weak self] finishedDelegate in
+                self?.pendingLoadRequestDelegates.removeAll {
+                    $0 === finishedDelegate
+                }
+            }
+        )
+        pendingLoadRequestDelegates.append(requestDelegate)
+        request.delegate = requestDelegate
         
         
     }
@@ -369,11 +461,24 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
         result(request?.toMap())
     }
     
-    public func startListen(){
+    @discardableResult
+    public func startListen(_ remoteMediaClient: GCKRemoteMediaClient? = nil) -> Bool {
+        let remoteMediaClient = remoteMediaClient ?? currentRemoteMediaCliente
+        guard let remoteMediaClient else {
+            FlutterGoogleCastLogger.verbose(
+                "[GoogleCast] startListen() deferred: no active remote media client"
+            )
+            return false
+        }
+        if activeRemoteMediaClient !== remoteMediaClient {
+            activeRemoteMediaClient?.remove(self)
+            activeRemoteMediaClient = remoteMediaClient
+            remoteMediaClient.add(self)
+        }
         FlutterGoogleCastLogger.verbose(
-            "[GoogleCast] startListen() called, adding listener to remoteMediaClient: \(String(describing: currentRemoteMediaCliente))"
+            "[GoogleCast] startListen() bound remoteMediaClient: \(remoteMediaClient)"
         )
-        currentRemoteMediaCliente?.add(self)
+        return true
     }
     
     
@@ -393,7 +498,7 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
 
         channel?.invokeMethod("onUpdateMediaStatus", arguments:data)
         if client.mediaStatus?.idleReason == .finished {
-         onSessionEnd()
+            onMediaFinished()
         }
     }
 
@@ -487,8 +592,26 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
             queueItem.toMap()
         })
     }
+
+    /// A finished media item does not mean the Cast session ended. In
+    /// particular, Cast Connect can publish the previous item's FINISHED
+    /// status while a replacement LOAD is still settling. Keep the media
+    /// client and request delegate alive in that case.
+    private func onMediaFinished() {
+        positionTimer?.invalidate()
+        positionTimer = nil
+
+        guard pendingLoadRequestDelegates.isEmpty else { return }
+        queueItems.removeAll()
+        queueOrder.removeAll()
+        lastLoadedContentID = nil
+        updateQueueItems()
+    }
     
     public func onSessionEnd(){
+        cancelPendingLoadRequests()
+        activeRemoteMediaClient?.remove(self)
+        activeRemoteMediaClient = nil
         queueItems.removeAll()
         queueOrder.removeAll()
         lastLoadedContentID = nil
@@ -499,7 +622,9 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
     /// stops the position timer, and clears the queue.
     /// Used when forcefully resetting a stuck session.
     public func cleanUp() {
+        cancelPendingLoadRequests()
         currentRemoteMediaCliente?.remove(self)
+        activeRemoteMediaClient = nil
         positionTimer?.invalidate()
         positionTimer = nil
         queueItems.removeAll()
@@ -509,6 +634,12 @@ class RemoteMediaClienteMethodChannel :UIResponder, FlutterPlugin, GCKRemoteMedi
     
     public func resumeSession(){
         currentRemoteMediaCliente?.queueFetchItemIDs();
+    }
+
+    private func cancelPendingLoadRequests() {
+        let pendingDelegates = pendingLoadRequestDelegates
+        pendingLoadRequestDelegates.removeAll()
+        pendingDelegates.forEach { $0.cancelBecauseSessionEnded() }
     }
     
     private func startListenPlayerPosition(){

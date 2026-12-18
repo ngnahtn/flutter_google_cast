@@ -98,7 +98,7 @@ class GoogleCastRemoteMediaClientIOSMethodChannel
     // Arm the stale-position guard BEFORE invoking the platform channel so
     // that any position tick emitted right after `loadMedia` is filtered out.
     _armPendingLoadGuard(playPosition);
-    _channel.invokeMethod(
+    await _channel.invokeMethod<void>(
       'loadMedia',
       mediaInfo.toMap()..addAll(
         {

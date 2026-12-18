@@ -83,6 +83,14 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
 
     /// The Cast session to which the generic channels are currently attached.
     private weak var messageChannelSession: GCKCastSession?
+
+    /// A started Cast session normally exposes its media client immediately,
+    /// but some SDK/device combinations publish it a few main-loop turns later.
+    /// Keep the UI in `connecting` only for this bounded readiness window.
+    // Bounded polling ceiling: 100 ms x 20 attempts = 2 seconds.
+    private static let mediaClientBindRetryDelay: TimeInterval = 0.1
+    private static let mediaClientBindMaxAttempts = 20
+    private var mediaClientBindingGeneration = 0
     
     /// Reference to the Google Cast session manager
     /// - Returns: The session manager from the shared Cast context
@@ -349,11 +357,8 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - sessionManager: The session manager instance
     ///   - session: The session that started
     public func sessionManager(_ sessionManager: GCKSessionManager, didStart session: GCKSession) {
-        if let castSession = session as? GCKCastSession {
-            attachMessageChannels(to: castSession)
-        }
-        onSessionChanged(session)
-        RemoteMediaClienteMethodChannel.instance.startListen()
+        guard let castSession = session as? GCKCastSession else { return }
+        bindMediaClientAndPublishConnected(castSession)
     }
     
     /// Called when a Cast session is about to start
@@ -378,6 +383,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - session: The Cast session that failed to start
     ///   - error: The error that caused the failure
     public func sessionManager(_ sessionManager: GCKSessionManager, didFailToStart session: GCKCastSession, withError error: Error) {
+        cancelMediaClientBinding()
         onSessionChanged(session)
     }
     
@@ -405,6 +411,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - session: The session that ended
     ///   - error: Optional error if the session ended unexpectedly
     public func sessionManager(_ sessionManager: GCKSessionManager, didEnd session: GCKSession, withError error: Error?) {
+        cancelMediaClientBinding()
         onSessionChanged(session)
         RemoteMediaClienteMethodChannel.instance.onSessionEnd()
     }
@@ -432,6 +439,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - session: The Cast session that ended
     ///   - error: Optional error if the session ended unexpectedly
     public func sessionManager(_ sessionManager: GCKSessionManager, didEnd session: GCKCastSession, withError error: Error?) {
+        cancelMediaClientBinding()
         detachMessageChannels(from: session)
         onSessionChanged(nil)
         RemoteMediaClienteMethodChannel.instance.onSessionEnd()
@@ -447,6 +455,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - session: The session that failed to start
     ///   - error: The error that caused the failure
     public func sessionManager(_ sessionManager: GCKSessionManager, didFailToStart session: GCKSession, withError error: Error) {
+        cancelMediaClientBinding()
         onSessionChanged(session)
     }
     
@@ -460,6 +469,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - session: The session that was suspended
     ///   - reason: The reason for the suspension
     public func sessionManager(_ sessionManager: GCKSessionManager, didSuspend session: GCKSession, with reason: GCKConnectionSuspendReason) {
+            cancelMediaClientBinding()
             onSessionChanged(nil)
     }
     
@@ -473,6 +483,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - session: The Cast session that was suspended
     ///   - reason: The reason for the suspension
     public func sessionManager(_ sessionManager: GCKSessionManager, didSuspend session: GCKCastSession, with reason: GCKConnectionSuspendReason) {
+            cancelMediaClientBinding()
             onSessionChanged(nil)
     }
     
@@ -497,9 +508,8 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - sessionManager: The session manager instance
     ///   - session: The session that resumed
     public func sessionManager(_ sessionManager: GCKSessionManager, didResumeSession session: GCKSession) {
-        onSessionChanged(session)
-        RemoteMediaClienteMethodChannel.instance.startListen()
-        RemoteMediaClienteMethodChannel.instance.resumeSession();
+        guard let castSession = session as? GCKCastSession else { return }
+        bindMediaClientAndPublishConnected(castSession, shouldResume: true)
     }
     
     /// Called when a Cast session has resumed
@@ -511,8 +521,7 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     ///   - sessionManager: The session manager instance
     ///   - session: The Cast session that resumed
     public func sessionManager(_ sessionManager: GCKSessionManager, didResumeCastSession session: GCKCastSession) {
-        attachMessageChannels(to: session)
-        onSessionChanged(session)
+        bindMediaClientAndPublishConnected(session, shouldResume: true)
     }
     
     /// Called when a Cast session is about to resume
@@ -584,6 +593,66 @@ public class FGCSessionManagerMethodChannel : UIResponder, FlutterPlugin, GCKSes
     }
 
     // MARK: - Helper Methods
+
+    /// Publishes `connected` only after the Cast media command channel exists.
+    /// A nil client is retried for two seconds; exhaustion tears down the
+    /// unusable session and emits nil so Flutter cannot remain `connecting`.
+    private func bindMediaClientAndPublishConnected(
+        _ session: GCKCastSession,
+        shouldResume: Bool = false,
+        attempt: Int = 0,
+        generation: Int? = nil
+    ) {
+        let activeGeneration: Int
+        if let generation {
+            guard generation == mediaClientBindingGeneration else { return }
+            activeGeneration = generation
+        } else {
+            mediaClientBindingGeneration += 1
+            activeGeneration = mediaClientBindingGeneration
+            attachMessageChannels(to: session)
+        }
+
+        if RemoteMediaClienteMethodChannel.instance.startListen(
+            session.remoteMediaClient
+        ) {
+            onSessionChanged(session)
+            if shouldResume {
+                RemoteMediaClienteMethodChannel.instance.resumeSession()
+            }
+            return
+        }
+
+        guard attempt < Self.mediaClientBindMaxAttempts else {
+            mediaClientBindingGeneration += 1
+            detachMessageChannels(from: session)
+            RemoteMediaClienteMethodChannel.instance.onSessionEnd()
+            sessionManager.endSessionAndStopCasting(false)
+            emitNoSession()
+            return
+        }
+
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Self.mediaClientBindRetryDelay
+        ) { [weak self, weak session] in
+            guard let self, let session else { return }
+            self.bindMediaClientAndPublishConnected(
+                session,
+                shouldResume: shouldResume,
+                attempt: attempt + 1,
+                generation: activeGeneration
+            )
+        }
+    }
+
+    private func cancelMediaClientBinding() {
+        mediaClientBindingGeneration += 1
+    }
+
+    private func emitNoSession() {
+        _lastEmittedConnectionState = nil
+        channel?.invokeMethod("onCurrentSessionChanged", arguments: nil)
+    }
     
     /// Forcefully resets a stuck session.
     ///

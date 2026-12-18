@@ -10,6 +10,9 @@ analyzer:
     - "**/*.freezed.dart"
     - "**/build/**"
     - "**/.dart_tool/**"
+    - build/**
+    - android/**
+    - ios/**
   
   # Enable more strict analysis
   language:

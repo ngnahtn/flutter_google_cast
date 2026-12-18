@@ -1269,11 +1269,13 @@ void main() {
         expect(methodCalls.first.method, equals('queueReorderItems'));
       });
 
-      test('loadMedia should not await the channel call', () async {
+      test('loadMedia waits for and propagates the native result', () async {
+        final nativeCompleter = Completer<void>();
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
               methodCalls.add(methodCall);
-              return null;
+              await nativeCompleter.future;
+              throw PlatformException(code: 'LOAD_REJECTED');
             });
 
         final mediaInfo = GoogleCastMediaInformation(
@@ -1282,14 +1284,26 @@ void main() {
           streamType: CastMediaStreamType.buffered,
         );
 
-        // The implementation doesn't await this call
-        remoteMediaClient.loadMedia(mediaInfo);
-
-        // Give a small delay to ensure the call is made
-        await Future.delayed(const Duration(milliseconds: 10));
+        final loadFuture = remoteMediaClient.loadMedia(mediaInfo);
+        var completed = false;
+        loadFuture.whenComplete(() => completed = true).ignore();
+        await Future<void>.delayed(Duration.zero);
 
         expect(methodCalls, hasLength(1));
         expect(methodCalls.first.method, equals('loadMedia'));
+        expect(completed, isFalse);
+
+        nativeCompleter.complete();
+        await expectLater(
+          loadFuture,
+          throwsA(
+            isA<PlatformException>().having(
+              (error) => error.code,
+              'code',
+              'LOAD_REJECTED',
+            ),
+          ),
+        );
       });
     });
   });

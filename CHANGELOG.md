@@ -15,6 +15,15 @@
   Android and iOS so application controllers honor receiver capabilities.
 - Reconstructs that iOS bitmask through `isMediaCommandSupported`, keeping the
   fork compatible with the pinned Google Cast iOS SDK 4.8.4.
+- Makes iOS LOAD await the native request and binds the started session's
+  `GCKRemoteMediaClient` before publishing `connected`, preventing an immediate
+  Cast Connect LOAD from being silently dropped during the session callback.
+  A client published late by the SDK is retried for a bounded two-second
+  window; exhaustion ends the unusable session and clears Flutter state rather
+  than leaving the sender stuck in `connecting`.
+- Preserves iOS LOAD start position and playback rate by converting the
+  `NSNumber` values emitted by `StandardMessageCodec`; direct casts to
+  `TimeInterval`/`Float` silently discarded both fields.
 - Lets Android `GoogleCastOptionsProvider` construct complete Cast options from
   manifest receiver-ID metadata before Flutter starts, so
   `ReconnectionService` can restore a saved session after process death.
