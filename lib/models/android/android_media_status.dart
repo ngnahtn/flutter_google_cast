@@ -18,6 +18,7 @@ class GoogleCastAndroidMediaStatus extends GoggleCastMediaStatus {
     super.idleReason,
     super.liveSeekableRange,
     super.mediaInformation,
+    super.customData,
   });
 
   /// Creates a media status instance from a map.
@@ -33,6 +34,9 @@ class GoogleCastAndroidMediaStatus extends GoggleCastMediaStatus {
           ? GoogleCastMediaInformationAndroid.fromMap(
               Map<String, dynamic>.from(map['media']),
             )
+          : null,
+      customData: map['customData'] is Map
+          ? Map<String, dynamic>.from(map['customData'])
           : null,
 
       volume: map['volume']?['level'] ?? 0,

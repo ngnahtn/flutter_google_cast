@@ -23,6 +23,9 @@ class GoggleCastMediaStatus {
   /// The media information for the current session.
   final GoogleCastMediaInformation? mediaInformation;
 
+  /// Receiver-defined data attached to the top-level media status.
+  final Map<String, dynamic>? customData;
+
   /// The current position of the media player since the beginning of the content, in seconds.
   /// For live streams, this is the time from the beginning of the event.
   final num volume;
@@ -66,6 +69,7 @@ class GoggleCastMediaStatus {
     this.idleReason,
     required this.playbackRate,
     this.mediaInformation,
+    this.customData,
     required this.volume,
     required this.isMuted,
     required this.repeatMode,

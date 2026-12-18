@@ -26,6 +26,9 @@ extension GCKMediaStatus {
         dict["currentItemId"] = self.currentItemID
         dict["volume"] = self.volume
         dict["isMuted"] = self.isMuted
+        if let customData = self.customData {
+            dict["customData"] = customData
+        }
 
         // Live seekable range
         if let liveSeekableRange = self.liveSeekableRange {
