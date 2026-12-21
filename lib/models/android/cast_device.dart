@@ -23,6 +23,7 @@ class GoogleCastAndroidDevice extends GoogleCastDevice {
     required super.isOnLocalNetwork,
     required super.category,
     required super.uniqueID,
+    super.isCastConnectSupported,
   });
 
   /// Creates a [GoogleCastAndroidDevice] from a map.
@@ -36,6 +37,7 @@ class GoogleCastAndroidDevice extends GoogleCastDevice {
       isOnLocalNetwork: map['is_on_local_network'],
       statusText: null,
       uniqueID: map['id'],
+      isCastConnectSupported: map['is_cast_connect_supported'] == true,
     );
   }
 }

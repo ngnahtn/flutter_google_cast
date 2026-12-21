@@ -20,6 +20,7 @@ class GoogleCastIosDevice extends GoogleCastDevice {
     required super.isOnLocalNetwork,
     required super.category,
     required super.uniqueID,
+    super.isCastConnectSupported,
     required this.index,
   });
 
@@ -35,6 +36,7 @@ class GoogleCastIosDevice extends GoogleCastDevice {
       category: map['category'] as String,
       uniqueID: map['uniqueID'] as String,
       index: map['index'],
+      isCastConnectSupported: map['isCastConnectSupported'] == true,
     );
   }
 }

@@ -3,6 +3,12 @@ package com.felnanuke.google_cast.extensions
 import com.google.android.gms.cast.CastDevice
 
 /**
+ * Not exposed by the Android SDK; same bit as iOS
+ * `GCKDeviceCapabilityCastConnectSupported`.
+ */
+private const val CAPABILITY_CAST_CONNECT = 1 shl 18
+
+/**
  * Extension functions for Google Cast CastDevice to provide Flutter-compatible data conversion
  * 
  * This extension adds functionality to convert Google Cast SDK device objects into
@@ -50,5 +56,6 @@ fun CastDevice.toMap(): Map<*, *> {
         "model_name" to this.modelName,
         "device_version" to this.deviceVersion,
         "is_on_local_network" to this.isOnLocalNetwork,
+        "is_cast_connect_supported" to this.hasCapability(CAPABILITY_CAST_CONNECT),
     )
 }

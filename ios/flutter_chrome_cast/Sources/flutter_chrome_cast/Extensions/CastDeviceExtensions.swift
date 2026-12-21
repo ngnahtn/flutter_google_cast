@@ -59,6 +59,8 @@ extension GCKDevice{
         dict["deviceVersion"] =   self.deviceVersion
         dict["friendlyName"] =   self.friendlyName
         dict["uniqueID"] = self.uniqueID
+        dict["isCastConnectSupported"] =
+            self.hasCapabilities(GCKDeviceCapability.castConnectSupported)
         
         return dict
     }

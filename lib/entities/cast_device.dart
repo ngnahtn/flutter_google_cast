@@ -27,6 +27,9 @@ class GoogleCastDevice {
   /// Globally unique identifier for the device.
   final String uniqueID;
 
+  /// Whether the receiver can launch a native Android TV app (Cast Connect).
+  final bool isCastConnectSupported;
+
   /// Creates a new Google Cast device instance.
   ///
   /// All parameters except [modelName] and [statusText] are required.
@@ -39,6 +42,7 @@ class GoogleCastDevice {
     required this.isOnLocalNetwork,
     required this.category,
     required this.uniqueID,
+    this.isCastConnectSupported = false,
   });
 
   @override
