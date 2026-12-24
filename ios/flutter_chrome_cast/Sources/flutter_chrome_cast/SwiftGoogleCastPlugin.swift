@@ -119,7 +119,7 @@ public class SwiftGoogleCastPlugin: NSObject, GCKLoggerDelegate, FlutterPlugin, 
     /// - Initializing the shared Cast context instance
     /// - Setting up debug logging if enabled
     /// - Registering listeners for discovery and session events
-    /// - Starting device discovery automatically
+    /// - Starting device discovery automatically, unless `disableDiscoveryAutostart` is set
     ///
     /// - Parameters:
     ///   - arguments: Dictionary containing Cast configuration options from Flutter
@@ -158,13 +158,17 @@ public class SwiftGoogleCastPlugin: NSObject, GCKLoggerDelegate, FlutterPlugin, 
         discoveryManager.add(FGCDiscoveryManagerMethodChannel.instance)
         sessionManager.add(FGCSessionManagerMethodChannel.instance)
 
-        // Start discovering Cast devices automatically
         // Return to Flutter immediately before starting potentially expensive operations
         // so the Dart side gets fast feedback.
         result(true)
 
-        shouldResumeDiscoveryOnForeground = true
-        discoveryManager.startDiscovery()
+        // Start discovering Cast devices automatically, unless the app opted
+        // out. The first scan triggers the iOS local network prompt, so such an
+        // app calls `startDiscovery` itself when the user asks for a device.
+        if !option.disableDiscoveryAutostart {
+            shouldResumeDiscoveryOnForeground = true
+            discoveryManager.startDiscovery()
+        }
 
         FlutterGoogleCastLogger.info("Cast context initialized")
 

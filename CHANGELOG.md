@@ -11,6 +11,9 @@
   Android and iOS, even when the connection state does not change.
 - Exposes receiver application supported namespaces through the existing
   Android and iOS Cast session models.
+- iOS: `disableDiscoveryAutostart: true` now also skips the scan the plugin
+  started itself during initialization, so the local network prompt waits for
+  the first `startDiscovery` call. The default behavior is unchanged.
 - Exposes the standard receiver `MediaStatus.supportedMediaCommands` bitmask on
   Android and iOS so application controllers honor receiver capabilities.
 - Reconstructs that iOS bitmask through `isMediaCommandSupported`, keeping the
